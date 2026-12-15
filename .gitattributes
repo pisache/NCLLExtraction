@@ -1,2 +1,3 @@
 # Preserve the exact bytes of the attachment downloaded from ISED.
 sample_vancouver_ncll.csv -text
+config/search_grid_3900.csv text eol=lf
