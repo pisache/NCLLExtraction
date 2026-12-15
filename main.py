@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ncll_client import HttpConfig, SearchError
+from ncll_comparison import compare_month
 from ncll_consolidation import consolidate
 from ncll_run import Run, extraction_lock
 
@@ -24,7 +25,10 @@ def main(argv=None):
     modes.add_argument("--full", action="store_true", help="Start a fresh nationwide extraction.")
     modes.add_argument("--resume", action="store_true", help="Continue an existing run with its saved configuration.")
     modes.add_argument("--consolidate", action="store_true", help="Build a master CSV from a completed run offline.")
+    modes.add_argument("--compare", action="store_true", help="Compare validated monthly snapshots offline.")
     parser.add_argument("--run-id")
+    parser.add_argument("--month", help="Current archive month in YYYY-MM format.")
+    parser.add_argument("--previous-month", help="Explicit earlier archive month in YYYY-MM format.")
     parser.add_argument("--delay", type=float, help="Seconds between requests (default 3).")
     parser.add_argument("--connect-timeout", type=float)
     parser.add_argument("--read-timeout", type=float)
@@ -36,9 +40,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if (args.resume or args.consolidate) != bool(args.run_id):
         parser.error("--run-id is required for --resume and --consolidate.")
+    if args.compare != (args.month is not None) or (args.previous_month is not None and not args.compare):
+        parser.error("--compare requires --month and accepts an optional --previous-month.")
     overrides = {name: getattr(args, name) for name in HttpConfig.__dataclass_fields__ if getattr(args, name) is not None}
-    if (args.resume or args.consolidate) and (overrides or args.max_depth is not None or args.stagnation_limit is not None):
+    if (args.resume or args.consolidate or args.compare) and (overrides or args.max_depth is not None or args.stagnation_limit is not None):
         parser.error("Extraction settings are only accepted when starting a new run.")
+    if args.compare:
+        try:
+            summary = compare_month(RUNS.parent, args.month, args.previous_month)
+            print(f"Validated {summary['mode']} for {args.month} ({summary['emitted_rows']} change or review rows).")
+            return 0
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError, ArithmeticError, SearchError) as error:
+            print(f"Comparison failed: {error}", file=sys.stderr)
+            return 1
     if args.consolidate:
         try:
             summary = consolidate(RUNS.parent, args.run_id)

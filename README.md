@@ -18,11 +18,14 @@ python -m pip install -r requirements-extraction.txt
 | `python main.py --full` | Starts a new nationwide extraction. |
 | `python main.py --resume --run-id RUN_ID` | Resumes an existing run with its original configuration. |
 | `python main.py --consolidate --run-id RUN_ID` | Builds a nationwide master CSV offline from a completed full run. |
+| `python main.py --compare --month YYYY-MM` | Validates an archived snapshot and compares it offline with the most recent earlier successful month. |
 
 ## Output
 
 Each run saves the original CSV attachments, raw table responses, search manifest, summary, and execution log under `data/runs/<RUN_ID>/`. An incomplete run exits with a nonzero status. Exports can contain overlapping records across search areas and are ready for consolidation after all required searches resolve and all exports reconcile.
 
 Consolidation writes `data/master/NCLL_Canada_Masterlist.csv` and an archive under `data/archive/YYYY-MM/`, using the extraction month in UTC. It keeps provenance and duplicate analysis under `data/audit/<RUN_ID>/`.
+
+Comparison writes `monthly_changes.csv`, `monthly_summary.json`, and `monthly_summary.md` to the selected archive month. Use `--previous-month YYYY-MM` to select an earlier snapshot explicitly. With no earlier successful snapshot, the tool writes a baseline summary and a header-only changes CSV.
 
 Reconciliation verifies agreement with the public browser results. Completeness against ISED's underlying licensing database remains unverified.

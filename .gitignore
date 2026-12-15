@@ -17,6 +17,7 @@ AGENTS.md
 /SEARCH_PLAN.md
 /EXTRACTION_REPORT.md
 /CONSOLIDATION_REPORT.md
+/CHANGE_DETECTION_REPORT.md
 
 # Generated extraction runs, master CSVs, archives, and audit files
 /data/
@@ -26,6 +27,9 @@ AGENTS.md
 /record_provenance.json
 /duplicate_analysis.csv
 /record_conflicts.csv
+/monthly_changes.csv
+/monthly_summary.json
+/monthly_summary.md
 
 # Local investigation exports
 /coverage_3900.png
