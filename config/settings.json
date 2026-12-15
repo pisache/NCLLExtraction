@@ -1,0 +1,6 @@
+{
+  "delay": 3,
+  "connect_timeout": 12,
+  "read_timeout": 75,
+  "attempts": 3
+}

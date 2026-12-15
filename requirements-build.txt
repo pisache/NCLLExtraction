@@ -1,0 +1,17 @@
+# Windows x64, CPython 3.13.9 with Tcl/Tk
+altgraph==0.17.5
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+numpy==2.5.5
+packaging==26.4
+pefile==2024.8.26
+pyinstaller==6.22.0
+pyinstaller-hooks-contrib==2026.11
+pyproj==3.8.0
+pyshp==3.2.0
+pywin32-ctypes==0.2.3
+requests==2.34.2
+setuptools==84.2.1
+shapely==2.2.0
+urllib3==2.8.1

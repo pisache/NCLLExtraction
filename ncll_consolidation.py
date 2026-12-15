@@ -316,20 +316,25 @@ def publish(data, month, snapshot, content, audit):
     atomic_write(latest / MASTER_NAME, content)
 
 
+def prepare_consolidation(data, run_id):
+    run, month, occurrences = load_completed_run(data, run_id)
+    rows, provenance, duplicates, conflicts, statistics = analyze(occurrences)
+    content = csv_bytes(EXPECTED_HEADER, rows)
+    if read_csv_rows(content) != rows:
+        raise ValueError("Master CSV did not round-trip without changes.")
+    snapshot = {"run_id": run_id, "extraction_start": run.manifest["start_timestamp"],
+                "csv_sha256": digest(content), "manifest_sha256": digest((run.path / "manifest.json").read_bytes())}
+    summary = {**snapshot, "archive_month": month, "master_path": f"data/master/{MASTER_NAME}", **statistics}
+    audit = {"consolidation_summary.json": summary, "record_provenance.json": provenance,
+             "duplicate_analysis.csv": csv_bytes(("row_sha256", "authorization_number", "raw_occurrences", "retained",
+                                                  "removed", "within_search_repeats", "ambiguous_occurrences"), duplicates)}
+    if conflicts:
+        audit["record_conflicts.csv"] = csv_bytes(("type", "identifier", "row_sha256s", "detail"), conflicts)
+    return run, month, snapshot, content, rows, audit
+
+
 def consolidate(data, run_id):
     with extraction_lock(data / "runs"):
-        run, month, occurrences = load_completed_run(data, run_id)
-        rows, provenance, duplicates, conflicts, statistics = analyze(occurrences)
-        content = csv_bytes(EXPECTED_HEADER, rows)
-        if read_csv_rows(content) != rows:
-            raise ValueError("Master CSV did not round-trip without changes.")
-        snapshot = {"run_id": run_id, "extraction_start": run.manifest["start_timestamp"],
-                    "csv_sha256": digest(content), "manifest_sha256": digest((run.path / "manifest.json").read_bytes())}
-        summary = {**snapshot, "archive_month": month, "master_path": f"data/master/{MASTER_NAME}", **statistics}
-        audit = {"consolidation_summary.json": summary, "record_provenance.json": provenance,
-                 "duplicate_analysis.csv": csv_bytes(("row_sha256", "authorization_number", "raw_occurrences", "retained",
-                                                      "removed", "within_search_repeats", "ambiguous_occurrences"), duplicates)}
-        if conflicts:
-            audit["record_conflicts.csv"] = csv_bytes(("type", "identifier", "row_sha256s", "detail"), conflicts)
+        _, month, snapshot, content, _, audit = prepare_consolidation(data, run_id)
         publish(data, month, snapshot, content, audit)
-        return summary
+        return audit["consolidation_summary.json"]

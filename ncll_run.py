@@ -24,6 +24,10 @@ GRID_NAME = "search_grid_3900.csv"
 VALIDATED_GRID_SHA256 = "9e66f92a90828a44bcd9652b33d82bc8d41190dbf688e03f6974a98d7d250e5b"
 
 
+class OperationCancelled(Exception):
+    """The operator requested a stop at a safe checkpoint."""
+
+
 def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
@@ -91,6 +95,8 @@ class Run:
         self.path = path
         self.manifest = manifest
         self.jobs = manifest["searches"]
+        self.observer = None
+        self.check_cancel = lambda: None
 
     @classmethod
     def create(cls, root, mode, grid, config, max_depth, stagnation_limit):
@@ -144,6 +150,8 @@ class Run:
             log.write(json.dumps(record, ensure_ascii=True).encode("utf-8") + b"\n")
             log.flush()
             os.fsync(log.fileno())
+        if self.observer is not None:
+            self.observer(record)
 
     def checkpoint(self):
         atomic_json(self.path / "manifest.json", self.manifest)
@@ -231,6 +239,7 @@ class Run:
     def _run_job(self, job, client):
         identifier = job["search_id"]
         for retry in range(1, client.config.attempts + 1):
+            self.check_cancel()
             attempt = {"number": job["attempt_count"] + 1, "start_timestamp": utc_now(), "status": "running",
                        "table_files": []}
             job["attempts"].append(attempt)
@@ -248,6 +257,11 @@ class Run:
 
             try:
                 result = client.search(job["parameters"], archive)
+            except OperationCancelled:
+                job.update(status="interrupted", error="Cancelled by operator.")
+                attempt.update(status="interrupted", error=job["error"], completion_timestamp=utc_now())
+                self.checkpoint()
+                raise
             except SearchError as error:
                 values = {"status": error.status, "error": str(error), "reported_count": error.reported,
                           "csv_rows": error.csv_rows, "ncll_rows": error.ncll_rows}
@@ -291,7 +305,12 @@ class Run:
             print(f"{identifier} {job['status']} (reported {result.reported}, NCLL {result.ncll_rows})", flush=True)
             return True
 
-    def execute(self, client_factory=Client):
+    def execute(self, client_factory=Client, *, cancel=None):
+        def check_cancel():
+            if cancel is not None and cancel.is_set():
+                raise OperationCancelled("Cancelled by operator. Checkpoint saved.")
+
+        self.check_cancel = check_cancel
         self.manifest.update(stop_reason=None, defer_until=None)
         self.recovery()
         if self.complete():
@@ -302,12 +321,22 @@ class Run:
         self.checkpoint()
         self.event("execution_started")
         client = client_factory(HttpConfig(**self.manifest["configuration"]["http"]), self.event)
+        if cancel is not None:
+            client.check_cancel = check_cancel
+            if client_factory is Client:
+                def pause(seconds):
+                    cancel.wait(seconds)
+                    check_cancel()
+                client.sleep = pause
         try:
             # The ordered plan grows as overflow branches are checkpointed.
             for identifier in self.manifest["planned_search_ids"]:
+                check_cancel()
                 job = self.jobs[identifier]
                 if job["status"] not in TERMINAL and not self._run_job(job, client):
                     break
+        except OperationCancelled as error:
+            self.manifest["stop_reason"] = str(error)
         except KeyboardInterrupt:
             self.manifest["stop_reason"] = "Interrupted by operator."
         except Exception as error:

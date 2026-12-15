@@ -18,6 +18,8 @@ AGENTS.md
 /EXTRACTION_REPORT.md
 /CONSOLIDATION_REPORT.md
 /CHANGE_DETECTION_REPORT.md
+/APPLICATION_REPORT.md
+/application-screenshots/
 
 # Generated extraction runs, master CSVs, archives, and audit files
 /data/
@@ -64,11 +66,17 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-# PyInstaller
-#   Usually these files are written by a python script from a template
-#   before PyInstaller builds the exe, so as to inject date/other infos into it.
+# PyInstaller files and portable release copies
 *.manifest
 *.spec
+!/NCLL_Tracker.spec
+/NCLL_Tracker.exe
+/NCLL_Tracker/
+/NCLL_Tracker*.zip
+
+# Windows Explorer metadata
+Thumbs.db
+Desktop.ini
 
 # Installer logs
 pip-log.txt

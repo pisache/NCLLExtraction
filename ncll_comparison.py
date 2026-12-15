@@ -4,7 +4,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 
 from shapely import from_wkt
 from shapely.errors import GEOSException
@@ -83,6 +83,7 @@ class Snapshot:
     run_id: str
     checksum: str
     scope: tuple[str, str]
+    extraction_start: str | None = None
 
 
 def load_snapshot(data, month):
@@ -325,8 +326,14 @@ def snapshot_metadata(snapshot):
 
 
 def compare_snapshots(previous, current):
-    if previous and (previous.scope != current.scope or month_date(previous.month) >= month_date(current.month)):
-        raise ValueError("The comparison requires an earlier snapshot with the same extraction scope.")
+    if previous:
+        if previous.extraction_start and current.extraction_start:
+            earlier = (datetime.fromisoformat(previous.extraction_start), previous.run_id) < (
+                datetime.fromisoformat(current.extraction_start), current.run_id)
+        else:
+            earlier = month_date(previous.month) < month_date(current.month)
+        if previous.scope != current.scope or not earlier:
+            raise ValueError("The comparison requires an earlier snapshot with the same extraction scope.")
     summary = {"comparison_validation_status": "validated", "mode": "comparison" if previous else "baseline",
                "band": current.scope[0], "grid_sha256": current.scope[1], "current_snapshot": snapshot_metadata(current),
                "previous_snapshot": snapshot_metadata(previous) if previous else None,
@@ -450,7 +457,7 @@ def compare_snapshots(previous, current):
     return summary, entries
 
 
-def render_changes(entries, previous_month, current_month):
+def render_changes(entries, previous_month, current_month, snapshot_ids=None):
     def values(record):
         return dict(zip(EXPECTED_HEADER, record.row)) if record else None
 
@@ -466,8 +473,9 @@ def render_changes(entries, previous_month, current_month):
         old, new = entry["previous"], entry["current"]
         rows.append((*(new or old).row, ", ".join(tag for tag in CHANGE_CLASSES if tag in entry["types"]),
                      encode(entry["fields"]), encode(values(old)), encode(values(new)), previous_month or "", current_month,
-                     entry["confidence"], " ".join(entry["notes"]), encode(entry["candidates"])))
-    return csv_bytes([*EXPECTED_HEADER, *EXTRA_COLUMNS], rows)
+                     entry["confidence"], " ".join(entry["notes"]), encode(entry["candidates"]), *(snapshot_ids or ())))
+    identifiers = ("Previous snapshot ID", "Current snapshot ID") if snapshot_ids else ()
+    return csv_bytes([*EXPECTED_HEADER, *EXTRA_COLUMNS, *identifiers], rows)
 
 
 def render_summary(summary):

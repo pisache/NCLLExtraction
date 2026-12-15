@@ -223,16 +223,19 @@ class Client:
         self.sleep = sleep
         self.clock = clock
         self.last_request_finished = None
+        self.check_cancel = lambda: None
 
     def retry_delay(self, error, attempt):
         delay = min(self.config.max_retry_wait, self.config.backoff * 2 ** (attempt - 1))
         return max(error.retry_after or 0, delay * (0.5 + random.random() / 2))
 
     def _request(self, session, method, url, stage, *, received=None, **kwargs):
+        self.check_cancel()
         if self.last_request_finished is not None:
             remaining = self.config.delay - (self.clock() - self.last_request_finished)
             if remaining > 0:
                 self.sleep(remaining)
+        self.check_cancel()
         self.event("http_request", method=method, endpoint=urlsplit(url).path, stage=stage)
         try:
             response = session.request(method, url, timeout=(self.config.connect_timeout, self.config.read_timeout),
