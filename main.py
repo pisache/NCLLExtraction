@@ -1,4 +1,4 @@
-"""Run, test, or resume the public ISED 3900 MHz NCLL extraction."""
+"""Extract or consolidate public ISED 3900 MHz NCLL records."""
 
 import argparse
 import json
@@ -7,7 +7,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ncll_client import HttpConfig
+from ncll_client import HttpConfig, SearchError
+from ncll_consolidation import consolidate
 from ncll_run import Run, extraction_lock
 
 
@@ -22,6 +23,7 @@ def main(argv=None):
     modes.add_argument("--test", action="store_true", help="Run the three verified live acceptance searches.")
     modes.add_argument("--full", action="store_true", help="Start a fresh nationwide extraction.")
     modes.add_argument("--resume", action="store_true", help="Continue an existing run with its saved configuration.")
+    modes.add_argument("--consolidate", action="store_true", help="Build a master CSV from a completed run offline.")
     parser.add_argument("--run-id")
     parser.add_argument("--delay", type=float, help="Seconds between requests (default 3).")
     parser.add_argument("--connect-timeout", type=float)
@@ -32,11 +34,19 @@ def main(argv=None):
     parser.add_argument("--max-depth", type=int, help="Maximum geographic subdivision depth (default 3).")
     parser.add_argument("--stagnation-limit", type=int, help="Consecutive nondecreasing overflow levels (default 2).")
     args = parser.parse_args(argv)
-    if args.resume != bool(args.run_id):
-        parser.error("--resume requires --run-id, which is reserved for resume.")
+    if (args.resume or args.consolidate) != bool(args.run_id):
+        parser.error("--run-id is required for --resume and --consolidate.")
     overrides = {name: getattr(args, name) for name in HttpConfig.__dataclass_fields__ if getattr(args, name) is not None}
-    if args.resume and (overrides or args.max_depth is not None or args.stagnation_limit is not None):
-        parser.error("Resume uses the original run configuration.")
+    if (args.resume or args.consolidate) and (overrides or args.max_depth is not None or args.stagnation_limit is not None):
+        parser.error("Extraction settings are only accepted when starting a new run.")
+    if args.consolidate:
+        try:
+            summary = consolidate(RUNS.parent, args.run_id)
+            print(f"Published {summary['master_records']} records from {args.run_id} to {summary['master_path']}")
+            return 0
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError, ArithmeticError, SearchError) as error:
+            print(f"Consolidation failed: {error}", file=sys.stderr)
+            return 1
     config = HttpConfig(**overrides)
     if (not all(math.isfinite(value) and value > 0 for value in (config.delay, config.connect_timeout,
             config.read_timeout, config.backoff, config.max_retry_wait)) or not 1 <= config.attempts <= 8):

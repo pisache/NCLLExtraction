@@ -117,8 +117,8 @@ def record_key(authorization, account, frequency, bandwidth):
     return authorization, account, frequency, bandwidth
 
 
-def csv_records(content):
-    records = Counter()
+def read_csv_rows(content):
+    records = []
     try:
         decoded = content.decode("utf-8-sig", errors="strict")
         if "\x00" in decoded:
@@ -129,10 +129,19 @@ def csv_records(content):
         for row in reader:
             if len(row) != len(EXPECTED_HEADER) or row[4:6] != ["NCLL", "3900 MHz"]:
                 raise ValueError(f"Invalid NCLL row structure at line {reader.line_num}.")
-            records[record_key(row[2], row[0], row[9], row[10])] += 1
+            csv_record_key(row)
+            records.append(tuple(row))
     except (ValueError, InvalidOperation, csv.Error) as error:
         raise SearchError("invalid_csv", str(error)) from error
     return records
+
+
+def csv_record_key(row):
+    return record_key(row[2], row[0], row[9], row[10])
+
+
+def csv_records(content):
+    return Counter(map(csv_record_key, read_csv_rows(content)))
 
 
 class AuthorizationText(HTMLParser):
@@ -144,7 +153,15 @@ class AuthorizationText(HTMLParser):
         self.parts.append(data)
 
 
-def table_page(content, offset, previous_total, reported):
+def table_record_key(row):
+    text = AuthorizationText()
+    text.feed(row["authorizationNumber"])
+    text.close()
+    return record_key("".join(text.parts).strip(), row["accountNumber"],
+                      row["centreFrequencyFormatted"], row["bandwidthFormatted"])
+
+
+def read_table_page(content, offset, previous_total, reported):
     try:
         payload = json.loads(content)
         total = payload["totalAmount"]
@@ -156,20 +173,22 @@ def table_page(content, offset, previous_total, reported):
         rows = json.loads(payload["result"])
         if not isinstance(rows, list) or len(rows) != min(PAGE_SIZE, total - offset):
             raise ValueError("Table page row count does not match paging metadata.")
-        ncll = Counter()
         for row in rows:
             station_type = row["stationType"]
             if not isinstance(station_type, str) or not station_type:
                 raise ValueError("Missing station type in the table.")
-            if station_type == "NCLL_STATION":
-                text = AuthorizationText()
-                text.feed(row["authorizationNumber"])
-                text.close()
-                ncll[record_key("".join(text.parts).strip(), row["accountNumber"],
-                                row["centreFrequencyFormatted"], row["bandwidthFormatted"])] += 1
-        return total, len(rows), ncll
+        return total, rows
     except (AttributeError, IndexError, KeyError, TypeError, ValueError, InvalidOperation) as error:
         raise SearchError("reconciliation_failure", f"Table offset {offset}: {error}") from error
+
+
+def table_page(content, offset, previous_total, reported):
+    total, rows = read_table_page(content, offset, previous_total, reported)
+    try:
+        ncll = Counter(table_record_key(row) for row in rows if row["stationType"] == "NCLL_STATION")
+    except (AttributeError, KeyError, TypeError, ValueError, InvalidOperation) as error:
+        raise SearchError("reconciliation_failure", f"Table offset {offset}: {error}") from error
+    return total, len(rows), ncll
 
 
 def retry_after_seconds(header):

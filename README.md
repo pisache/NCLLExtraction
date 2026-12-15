@@ -17,9 +17,12 @@ python -m pip install -r requirements-extraction.txt
 | `python main.py --test` | Runs three live checks covering populated, empty, and header-only results. |
 | `python main.py --full` | Starts a new nationwide extraction. |
 | `python main.py --resume --run-id RUN_ID` | Resumes an existing run with its original configuration. |
+| `python main.py --consolidate --run-id RUN_ID` | Builds a nationwide master CSV offline from a completed full run. |
 
 ## Output
 
 Each run saves the original CSV attachments, raw table responses, search manifest, summary, and execution log under `data/runs/<RUN_ID>/`. An incomplete run exits with a nonzero status. Exports can contain overlapping records across search areas and are ready for consolidation after all required searches resolve and all exports reconcile.
+
+Consolidation writes `data/master/NCLL_Canada_Masterlist.csv` and an archive under `data/archive/YYYY-MM/`, using the extraction month in UTC. It keeps provenance and duplicate analysis under `data/audit/<RUN_ID>/`.
 
 Reconciliation verifies agreement with the public browser results. Completeness against ISED's underlying licensing database remains unverified.

@@ -12,12 +12,22 @@ AGENTS.md
 /.agents/
 /.codex/
 
-# Local investigation notes and generated extraction outputs
+# Local investigation and run reports
 /INVESTIGATION.md
 /SEARCH_PLAN.md
 /EXTRACTION_REPORT.md
+/CONSOLIDATION_REPORT.md
+
+# Generated extraction runs, master CSVs, archives, and audit files
 /data/
 /results/
+/NCLL_Canada_Masterlist.csv
+/consolidation_summary.json
+/record_provenance.json
+/duplicate_analysis.csv
+/record_conflicts.csv
+
+# Local investigation exports
 /coverage_3900.png
 /uncovered_3900.geojson
 /vancouver_ncll.csv
