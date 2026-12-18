@@ -8,21 +8,23 @@ from pathlib import Path
 from statistics import median
 from tempfile import NamedTemporaryFile
 
-from ncll_client import Client, HttpConfig, SUCCESS
-from ncll_consolidation import prepare_consolidation
-from ncll_run import (GRID_NAME, VALIDATED_GRID_SHA256, OperationCancelled, Run, atomic_json, digest,
+from ncll_tracker.client import Client, HttpConfig, SUCCESS
+from ncll_tracker.consolidation import prepare_consolidation
+from ncll_tracker.run import (GRID_NAME, VALIDATED_GRID_SHA256, OperationCancelled, Run, atomic_json, digest,
                       extraction_lock, utc_now)
-from ncll_snapshots import (VALIDATION_ERRORS, catalog, commit_snapshot, latest_master, migrate_legacy,
+from ncll_tracker.snapshots import (VALIDATION_ERRORS, catalog, commit_snapshot, latest_master, migrate_legacy,
                             publish_latest)
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 SETTING_NAMES = ("delay", "connect_timeout", "read_timeout", "attempts")
 
 
 def application_directory(frozen=None, executable=None, source=None):
     if frozen is None:
         frozen = getattr(sys, "frozen", False)
-    return Path((executable or sys.executable) if frozen else (source or __file__)).resolve().parent
+    if frozen:
+        return Path(executable or sys.executable).resolve().parent
+    return Path(source or __file__).resolve().parents[1]
 
 
 def validate_storage(root):

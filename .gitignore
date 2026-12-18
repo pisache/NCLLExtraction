@@ -71,7 +71,9 @@ MANIFEST
 *.spec
 !/NCLL_Tracker.spec
 /NCLL_Tracker.exe
-/NCLL_Tracker/
+# On Windows the portable folder name also matches the Python package.
+/NCLL_Tracker/*
+!/ncll_tracker/*.py
 /NCLL_Tracker*.zip
 
 # Windows Explorer metadata

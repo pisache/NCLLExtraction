@@ -8,11 +8,11 @@ NCLL Canada Tracker is a Star Solutions desktop app for retrieving, validating, 
 
 ## Install and launch
 
-1. Download and extract the Windows x64 ZIP to a writable local directory. [v1.0.0 release](https://github.com/pisache/NCLLExtraction/releases/tag/v1.0.0)
+1. Download and extract the Windows x64 ZIP to a writable local directory. [v1.0.1 release](https://github.com/pisache/NCLLExtraction/releases/tag/v1.0.1)
 2. Open the extracted `NCLL_Tracker` folder and double-click `NCLL_Tracker.exe`. Keep `config` beside it. The package includes Python, Tcl/Tk, geospatial libraries, and HTTPS trust certificates.
 3. A fresh installation starts with an empty dataset. To import existing history, copy the complete `data` folder from your previous installation beside the executable before launching. The app validates and registers legacy snapshots from their saved extraction runs, retaining the original files.
 
-The release includes a SHA-256 checksum for the ZIP. You can check it in PowerShell with `Get-FileHash .\NCLL_Tracker-v1.0.0-windows-x64.zip -Algorithm SHA256`.
+The release includes a SHA-256 checksum for the ZIP. You can check it in PowerShell with `Get-FileHash .\NCLL_Tracker-v1.0.1-windows-x64.zip -Algorithm SHA256`.
 
 The executable is unsigned. Windows may display a security warning. Follow your organization's software approval process.
 
@@ -25,7 +25,7 @@ The executable is unsigned. Windows may display a security warning. Follow your 
 
 ![Map of Canada's 3900 MHz fallback search grid, showing 107 search centres, overlapping coverage circles, and the target boundary](docs/images/coverage_3900.png)
 
-*The map shows the fallback grid. Geographic validation found no gaps within the combined Statistics Canada and ISED Tier 5 planning footprint, including Arctic islands. The completeness of ISED's public listings remains unverified.* [Grid design and validation](SEARCH_PLAN.md)
+*The map shows the fallback grid. Geographic validation found no gaps within the combined Statistics Canada and ISED Tier 5 planning footprint, including Arctic islands. The completeness of ISED's public listings remains unverified.* [Search grid CSV](config/search_grid_3900.csv)
 
 ## Refresh and review
 
@@ -47,7 +47,7 @@ Edit `config/settings.json` while the application is closed to set the request d
 
 Use Windows x64 CPython 3.13.9 with Tcl/Tk. Run `build.bat` at the repository root. To use a particular Python installation, set `NCLL_BUILD_PYTHON` to its executable path first. The build uses `requirements-build.txt` and `NCLL_Tracker.spec`. It writes the portable distribution to `dist/NCLL_Tracker/` and preserves any existing settings and data in that folder.
 
-To run from source, install `requirements-extraction.txt` and launch `python ncll_desktop.py`. Existing CLI operations remain available.
+To run from source, install `requirements-extraction.txt` and launch `python -m ncll_tracker` from the repository root. Use `python main.py` for command-line operations.
 
 | Command | Purpose |
 | --- | --- |
@@ -58,6 +58,8 @@ To run from source, install `requirements-extraction.txt` and launch `python ncl
 | `python main.py --consolidate --run-id RUN_ID` | Validate and publish a completed full run offline. |
 | `python main.py --migrate` | Validate and register legacy archives offline. |
 | `python main.py --compare --month YYYY-MM` | View the latest snapshot comparison for that month. Use `--previous-month YYYY-MM` for an explicit historical comparison. |
+
+The `ncll_tracker/` package contains the desktop app, extraction, and snapshot workflow. The `tools/` package contains the Vancouver proof of concept and grid utilities. From the repository root, run `python -m tools.extract_vancouver --help`, `python -m tools.generate_search_grid --help`, or `python -m tools.validate_search_grid --help` for their arguments.
 
 ## Troubleshooting
 

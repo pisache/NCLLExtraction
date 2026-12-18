@@ -1,4 +1,4 @@
-NCLL Canada Tracker 1.0.0
+NCLL Canada Tracker 1.0.1
 Star Solutions | 3900–3980 MHz
 
 Extract the Windows x64 ZIP to a writable local directory, open the NCLL_Tracker folder, and launch NCLL_Tracker.exe.

@@ -5,7 +5,7 @@ import math
 from shapely import union_all
 from shapely.geometry import Point
 
-from grid_geometry import GEOD, LAT_LIMITS, LON_LIMITS, Location, polygons
+from ncll_tracker.grid_geometry import GEOD, LAT_LIMITS, LON_LIMITS, Location, polygons
 
 
 QUAD_SEGMENTS = 48

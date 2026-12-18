@@ -7,10 +7,10 @@ from pathlib import Path
 from pyproj import Proj
 from shapely.geometry import Point, box
 
-from generate_search_grid import generate
-from grid_geometry import (FIELDS, GEOD, GRID_PATH, MIN_SCALE, RESERVE_KM, UNPROJECT,
+from tools.generate_search_grid import generate
+from ncll_tracker.grid_geometry import (FIELDS, GEOD, GRID_PATH, MIN_SCALE, RESERVE_KM, UNPROJECT,
                            Boundaries, Location, area_km2, load_boundaries, read_grid, write_grid)
-from validate_search_grid import validate
+from tools.validate_search_grid import validate
 
 
 class SearchGridTest(unittest.TestCase):

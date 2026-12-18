@@ -6,7 +6,7 @@ from pathlib import Path
 
 import shapely
 
-from grid_geometry import GRID_PATH, Location, load_boundaries, polygons, write_grid
+from ncll_tracker.grid_geometry import GRID_PATH, Location, load_boundaries, polygons, write_grid
 
 
 SPACING_M = 430_000

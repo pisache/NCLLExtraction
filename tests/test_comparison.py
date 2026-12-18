@@ -8,11 +8,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from grid_geometry import GRID_PATH
-from ncll_client import EXPECTED_HEADER, HttpConfig
-from ncll_comparison import Record, Snapshot, compare_month, compare_snapshots, load_snapshot, render_changes
-from ncll_consolidation import MASTER_NAME, consolidate
-from ncll_run import Run
+from ncll_tracker.grid_geometry import GRID_PATH
+from ncll_tracker.client import EXPECTED_HEADER, HttpConfig
+from ncll_tracker.comparison import Record, Snapshot, compare_month, compare_snapshots, load_snapshot, render_changes
+from ncll_tracker.consolidation import MASTER_NAME, consolidate
+from ncll_tracker.run import Run
 from test_extraction import HttpQueue, csv_content, page, populated, response
 import test_extraction
 
@@ -158,11 +158,11 @@ class OfflineArchiveTests(unittest.TestCase):
 
     def create_snapshot(self, month, records):
         instant = datetime.fromisoformat(f"{month}-01T12:00:00+00:00")
-        with patch("ncll_run.datetime", wraps=datetime) as clock:
+        with patch("ncll_tracker.run.datetime", wraps=datetime) as clock:
             clock.now.return_value = instant
             run = Run.create(self.data / "runs", "full", GRID_PATH, HttpConfig(delay=0), 3, 2)
         # Use deterministic fixture times independent of the host's current month.
-        with patch("ncll_run.utc_now", return_value=instant.astimezone(timezone.utc).isoformat()):
+        with patch("ncll_tracker.run.utc_now", return_value=instant.astimezone(timezone.utc).isoformat()):
             table = [{"stationType": "NCLL_STATION", "stationId": item.station, "authorizationNumber": item.authorization,
                       "accountNumber": item.account, "centreFrequencyFormatted": item.row[9],
                       "bandwidthFormatted": item.row[10]} for item in records]

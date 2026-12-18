@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, mapping, shape
 
-from grid_geometry import (GEOD, GRID_PATH, PR_CODES, PROJECT, RESERVE_KM, UNPROJECT, area_km2,
+from ncll_tracker.grid_geometry import (GEOD, GRID_PATH, PR_CODES, PROJECT, RESERVE_KM, UNPROJECT, area_km2,
                            load_boundaries, polygons, read_grid)
 
 

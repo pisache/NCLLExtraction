@@ -13,10 +13,10 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from ncll_comparison import CHANGE_CLASSES
-from ncll_consolidation import MASTER_NAME
-from ncll_run import OperationCancelled, atomic_json
-from ncll_workflow import VERSION, application_directory, initialize, refresh, validated_grid, workspace_state
+from ncll_tracker.comparison import CHANGE_CLASSES
+from ncll_tracker.consolidation import MASTER_NAME
+from ncll_tracker.run import OperationCancelled, atomic_json
+from ncll_tracker.workflow import VERSION, application_directory, initialize, refresh, validated_grid, workspace_state
 
 
 TITLE = "NCLL Canada Tracker"
@@ -100,7 +100,7 @@ class Tracker:
     def _build(self):
         window = self.window
         window.title(TITLE)
-        icon = Path(__file__).resolve().parent / "assets" / "tracker.ico"
+        icon = Path(__file__).resolve().parents[1] / "assets" / "tracker.ico"
         if os.name == "nt" and icon.is_file():
             window.iconbitmap(default=str(icon))
         window.geometry("1040x750")
@@ -456,7 +456,7 @@ class Tracker:
         atomic_json(self.diagnostics, {"root": str(self.root), "frozen": bool(getattr(os.sys, "frozen", False)),
                                       "tk": self.window.tk.call("info", "patchlevel"), "proj": CRS.from_epsg(4326).name,
                                       "geos": from_wkt("POINT (1 2)").x, "https_ca": Path(certifi.where()).is_file(),
-                                      "grid_verified": grid_verified, "stage": self.progress.get("stage"),
+                                      "grid_verified": grid_verified, "stage": self.progress.get("stage"), "version": VERSION,
                                       "metrics": {key: value.get() for key, value in self.metrics.items()}})
 
 
@@ -474,7 +474,3 @@ def main():
     window = tk.Tk()
     Tracker(window, root, diagnostics=args.diagnostics)
     window.mainloop()
-
-
-if __name__ == "__main__":
-    main()

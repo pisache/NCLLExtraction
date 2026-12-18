@@ -3,7 +3,7 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_data_files
 
 root = Path(SPECPATH)
-analysis = Analysis([str(root / 'ncll_desktop.py')], pathex=[str(root)],
+analysis = Analysis([str(root / 'ncll_tracker' / '__main__.py')], pathex=[str(root)],
                     datas=[*collect_data_files('certifi'), (str(root / 'assets' / 'tracker.ico'), 'assets')],
                     excludes=['matplotlib', 'unittest'])
 program = PYZ(analysis.pure)

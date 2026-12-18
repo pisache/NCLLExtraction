@@ -7,13 +7,13 @@ from pathlib import Path
 from threading import Event
 from unittest.mock import patch
 
-from grid_geometry import GRID_PATH
-from ncll_client import HttpConfig
-from ncll_consolidation import MASTER_NAME, consolidate
-from ncll_desktop import progress_model
-from ncll_run import OperationCancelled, Run, extraction_lock
-from ncll_snapshots import catalog, latest_master
-from ncll_workflow import application_directory, initialize, read_settings, refresh, validated_grid
+from ncll_tracker.grid_geometry import GRID_PATH
+from ncll_tracker.client import HttpConfig
+from ncll_tracker.consolidation import MASTER_NAME, consolidate
+from ncll_tracker.desktop import progress_model
+from ncll_tracker.run import OperationCancelled, Run, extraction_lock
+from ncll_tracker.snapshots import catalog, latest_master
+from ncll_tracker.workflow import application_directory, initialize, read_settings, refresh, validated_grid
 from main import main
 from test_extraction import HttpQueue, ROW, TABLE_ROW, csv_content, page, populated, response
 import test_extraction
@@ -36,7 +36,7 @@ class WorkflowTests(unittest.TestCase):
 
     def fixture(self, day, status="Granted"):
         instant = datetime.fromisoformat(f"2026-12-{day:02}T12:00:00+00:00")
-        with patch("ncll_run.datetime", wraps=datetime) as clock:
+        with patch("ncll_tracker.run.datetime", wraps=datetime) as clock:
             clock.now.return_value = instant
             run = Run.create(self.data / "runs", "full", GRID_PATH, HttpConfig(delay=0), 3, 2)
         row = list(ROW)
@@ -99,7 +99,7 @@ class WorkflowTests(unittest.TestCase):
         refresh(self.root, run_id=first, offline_only=True)
         master = self.data / "master" / MASTER_NAME
         original = master.read_bytes()
-        for target in ("ncll_workflow.prepare_consolidation", "ncll_snapshots.comparison_files", "ncll_workflow.publish_latest"):
+        for target in ("ncll_tracker.workflow.prepare_consolidation", "ncll_tracker.snapshots.comparison_files", "ncll_tracker.workflow.publish_latest"):
             with patch(target, side_effect=OSError("fixture failure")), self.assertRaisesRegex(OSError, "fixture failure"):
                 refresh(self.root, run_id=second, offline_only=True)
             self.assertEqual(master.read_bytes(), original)
@@ -137,13 +137,13 @@ class WorkflowTests(unittest.TestCase):
         refresh(self.root, run_id=identifier, offline_only=True)
         manifest = self.data / "runs" / identifier / "manifest.json"
         before = manifest.read_bytes()
-        with patch("main.RUNS", self.data / "runs"):
+        with patch("ncll_tracker.cli.RUNS", self.data / "runs"):
             self.assertEqual(main(["--resume", "--run-id", identifier]), 0)
         self.assertEqual(manifest.read_bytes(), before)
         self.assertEqual(catalog(self.data)[1], [])
 
     def test_paths_settings_and_grid_validation(self):
-        self.assertEqual(application_directory(False, source=self.root / "ncll_desktop.py"), self.root)
+        self.assertEqual(application_directory(False, source=self.root / "ncll_tracker" / "workflow.py"), self.root)
         self.assertEqual(application_directory(True, executable=self.root / "NCLL_Tracker.exe"), self.root)
         self.assertEqual(read_settings(self.root), HttpConfig())
         settings = self.root / "config" / "settings.json"

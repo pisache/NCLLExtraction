@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from extract_vancouver import BASE_URL, EXPECTED_HEADER, EXPORT_QUERY, FORM_DATA, ExportLinkParser
+from ncll_tracker.ised import BASE_URL, EXPECTED_HEADER, EXPORT_QUERY, FORM_DATA, ExportLinkParser
 
 
 SEARCH_TYPE = EXPORT_QUERY["searchType"][0]

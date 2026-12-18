@@ -5,11 +5,11 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from grid_geometry import GRID_PATH
+from ncll_tracker.grid_geometry import GRID_PATH
 import test_extraction
-from ncll_client import EXPECTED_HEADER, HttpConfig, SearchError, read_csv_rows
-from ncll_consolidation import (MASTER_NAME, Occurrence, TableMatch, analyze, consolidate, csv_bytes, publish)
-from ncll_run import Run, digest
+from ncll_tracker.client import EXPECTED_HEADER, HttpConfig, SearchError, read_csv_rows
+from ncll_tracker.consolidation import (MASTER_NAME, Occurrence, TableMatch, analyze, consolidate, csv_bytes, publish)
+from ncll_tracker.run import Run, digest
 from test_extraction import HttpQueue, TABLE_ROW, csv_content, page, populated, response
 
 
