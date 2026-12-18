@@ -1,6 +1,10 @@
 # NCLL Canada Tracker
 
-Star Solutions desktop tool for retrieving, validating, and comparing publicly available Canadian non-competitive local licensing records in the **3900–3980 MHz** band. Each manual refresh attempts a nationwide search, uses the validated geographic grid when required, and reconciles each export against ISED's assigned results table before publication.
+NCLL Canada Tracker is a Star Solutions desktop app for retrieving, validating, and comparing publicly available Canadian non-competitive local licensing records in the **3900–3980 MHz** band. You start each refresh manually from the app.
+
+![NCLL Canada Tracker on Windows showing the validated baseline, refresh controls, and Activity tab](docs/images/packaged-baseline.png)
+
+*The Windows app showing a saved baseline with 671 records. A fresh installation starts with an empty dataset.*
 
 ## Install and launch
 
@@ -12,12 +16,23 @@ The release includes a SHA-256 checksum for the ZIP. You can check it in PowerSh
 
 The executable is unsigned. Windows may display a security warning. Follow your organization's software approval process.
 
+## How a refresh works
+
+1. **Search nationwide first.** The app searches the public licensing browser from Innovation, Science and Economic Development Canada (ISED) for the 3900–3980 MHz band. If ISED reports that the search exceeds its 1,000-result limit, the app switches to 107 geographic searches with 300 km radii. It subdivides any overflowing area into smaller searches and checks that they cover the original area.
+2. **Verify each export.** Search totals can include other services. The app downloads only the NCLL CSV and checks its records against the NCLL entries in the complete frequency-assigned results table. It saves reconciled exports and checkpoints so an interrupted run can resume where it left off.
+3. **Combine overlapping results.** A licence can appear in more than one search. The app removes repeated occurrences when all 13 source fields match and the archived table confirms the same station ID. It preserves and flags records where the match is uncertain.
+4. **Compare and publish.** After all required searches are resolved, the app compares the validated results with the immediately preceding successful snapshot, even within the same month. It archives the snapshot and its change report before replacing the master CSV. An interrupted or failed refresh leaves the previous valid master available.
+
+![Map of Canada's 3900 MHz fallback search grid, showing 107 search centres, overlapping coverage circles, and the target boundary](docs/images/coverage_3900.png)
+
+*The map shows the fallback grid. Geographic validation found no gaps within the combined Statistics Canada and ISED Tier 5 planning footprint, including Arctic islands. The completeness of ISED's public listings remains unverified.* [Grid design and validation](SEARCH_PLAN.md)
+
 ## Refresh and review
 
 - Select **Start New Extraction** and confirm the live request. The first full run took about 22 minutes of active extraction time. The progress bar uses the current search plan and can change as locations are added.
 - Select **Cancel Extraction** to stop at a safe boundary after the current bounded request. **Resume Extraction** lets you select that run, or a completed run awaiting consolidation or publication. Closing the active window prompts for cancellation and waits for checkpoints before exiting.
-- **Open Master CSV** opens `data/master/NCLL_Canada_Masterlist.csv`. A completed refresh stages and validates comparison outputs and archives the snapshot before atomically replacing the latest CSV.
-- **View Changes** shows the latest snapshot's comparison, with filters for classification and licensee name. **View History** opens an archived CSV or change report. Each successful run has its own `data/archive/YYYY-MM/RUN_ID/` folder. The immediate predecessor is selected using extraction timestamps, including for two runs in one month.
+- **Open Master CSV** opens `data/master/NCLL_Canada_Masterlist.csv` in your default CSV app.
+- **View Changes** shows the latest snapshot's comparison, with filters for classification and licensee name. **View History** opens an archived CSV or change report. Each successful run has its own `data/archive/YYYY-MM/RUN_ID/` folder.
 - **Open Data Folder** opens persistent data. **Activity** includes a button for the detailed extraction log. Run checkpoints and raw CSV/table evidence are under `data/runs/`, and provenance is under `data/audit/`.
 
 Stability of authorization numbers and station IDs across extractions remains unverified. Changes requiring identity review are marked as ambiguous. A newly observed name can reflect a name change, and an absent listing alone does not establish revocation.
